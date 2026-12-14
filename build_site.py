@@ -174,6 +174,22 @@ def adsense_client() -> str:
         return ""
 
 
+def indexnow_key() -> str:
+    """从 verification.json 取 IndexNow key（32 位十六进制）。
+
+    没有 key 就不生成密钥文件、也不推送——功能等价于关闭。
+    key 必须提交进仓库：CI 构建时才能把 <key>.txt 写进产物。
+    """
+    vp = PROJECT_ROOT / "verification.json"
+    if not vp.exists():
+        return ""
+    try:
+        key = str((json.loads(vp.read_text(encoding="utf-8")) or {}).get("indexnow") or "").strip()
+    except Exception:
+        return ""
+    return key if re.fullmatch(r"[0-9a-f]{32}", key) else ""
+
+
 def render_ad_slot(which: str) -> str:
     """渲染一个 AdSense 单元。client 或 slot 缺失时返回空字符串。"""
     client = adsense_client()
@@ -777,6 +793,15 @@ def write_static_files(site: dict, site_url: str) -> None:
         ads_txt.write_text(f"google.com, {pub}, DIRECT, f08c47fec0942fa0\n", encoding="utf-8")
     elif ads_txt.exists():
         ads_txt.unlink()
+
+    # IndexNow 密钥文件：Bing / Yandex / Seznam 的即时推送协议要求站点根目录存在
+    # <key>.txt 且内容等于 key 本身，否则推送会被判为「密钥无效」。
+    key = indexnow_key()
+    for old in SITE_DIR.glob("*.txt"):
+        if len(old.stem) == 32 and old.name not in ("robots.txt", "ads.txt"):
+            old.unlink()  # 清掉历史密钥文件，避免轮换后残留
+    if key:
+        (SITE_DIR / f"{key}.txt").write_text(key, encoding="utf-8")
 
 
 def write_sitemap(articles: list[dict], site_url: str) -> None:
