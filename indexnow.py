@@ -20,6 +20,8 @@ from pathlib import Path
 
 PROJECT_ROOT = Path(__file__).resolve().parent
 SITE_DIR = PROJECT_ROOT / "site"
+# Cloudflare 会 403 掉裸 Python-urllib 的 UA，统一带浏览器 UA
+UA = "Mozilla/5.0 (compatible; liulianggu-indexnow/1.0; +https://liulianggu.site/about/)"
 
 
 def read_config() -> dict:
@@ -60,10 +62,14 @@ def load_urls(site_url: str) -> list[str]:
 
 
 def check_key_live(site_url: str, key: str) -> bool:
-    """推送前必须确认 <key>.txt 已上线，否则整个请求会被拒绝。"""
+    """推送前必须确认 <key>.txt 已上线，否则整个请求会被拒绝。
+
+    注意带 UA：站点前面挂着 Cloudflare，裸 Python-urllib 的 UA 会被 403。
+    """
     url = f"{site_url}/{key}.txt"
+    req = urllib.request.Request(url, headers={"User-Agent": UA})
     try:
-        got = urllib.request.urlopen(url, timeout=20).read().decode("utf-8", "ignore").strip()
+        got = urllib.request.urlopen(req, timeout=20).read().decode("utf-8", "ignore").strip()
     except Exception as e:
         print(f"[!] 密钥文件不可访问：{url}  ({e})")
         return False
@@ -85,7 +91,7 @@ def submit(site_url: str, key: str, urls: list[str]) -> int:
     req = urllib.request.Request(
         "https://api.indexnow.org/indexnow",
         data=body,
-        headers={"Content-Type": "application/json; charset=utf-8"},
+        headers={"Content-Type": "application/json; charset=utf-8", "User-Agent": UA},
         method="POST",
     )
     try:

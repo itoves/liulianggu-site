@@ -249,9 +249,24 @@ if tool_cfg:
 | `favicon.svg` | 内联 SVG | 蓝底 + 字母 S（历史遗留，可改成「流」） |
 | `robots.txt` | `write_static_files()` | `User-agent: * / Allow: / / Sitemap: ...` |
 | `sitemap.xml` | `write_sitemap()` | 首页+`/all/`+`/about/`+`/privacy/`+59 篇，共 63 条 |
+| `<key>.txt` | `write_static_files()` | **IndexNow 密钥文件**（32 位十六进制，2026-12-14 新增）。内容必须等于文件名，否则推送被判密钥无效。key 存在 `verification.json.indexnow`，**必须提交进仓库**（CI 要能读到）。写法：改 key → 重建 → 推送 → 等 CI → `python indexnow.py` |
 | `assets/tools.js`、`assets/registry.json` | `copy_tool_assets()` | 从 `tools/` 复制，浏览器从 `/assets/` 加载 |
 
 `STYLE_CSS` 里的主要类：`.hero/.stats/.search/.chips/.chip/.cat-section/.cat-head/.cat-count/.card/.card-top/.badge/.tool-flag/.tool-widget/.tool-form/.field/.tool-btn/.tool-primary/.tool-rows/.tool-table/.tool-disclaimer/.all-list/.all-flag/.post/.related`。移动端在 `@media(max-width:640px)` 里收成单列。
+
+### 5.6.1 IndexNow 主动推送（2026-12-14 新增）
+
+站内 63 条 URL 已通过 IndexNow 一次性推送（HTTP 202 = 已接收）。
+
+| 事项 | 说明 |
+| --- | --- |
+| 谁在用 | **Bing、Yandex、Seznam、Naver**。Google **不参与**，所以它不能替代 GSC |
+| 为什么做 | Bing 索引会喂给 Copilot / ChatGPT 搜索；且 Bing 对新站抓取比 Google 宽松，是唯一不依赖账号后台、当天能拿到结果的通道 |
+| 怎么跑 | `python indexnow.py`（`--dry-run` 只打印）。脚本自动校验密钥文件是否已上线，再 POST 到 `https://api.indexnow.org/indexnow` |
+| 关键坑 | ①站点挂在 Cloudflare 后面，**裸 `Python-urllib` 的 UA 会被 403**，脚本里必须带 UA；②密钥文件没部署就先推 → 全部被拒；③单次上限 10,000 条，超过要分批 |
+| 什么时候重推 | 新增文章或大改页面后重跑一次即可，**不要每天推同一批**（会被限流 429） |
+
+---
 
 ### 5.7 `build()` 执行顺序（别随意调整）
 
