@@ -215,7 +215,8 @@ def render_cpa_block(category: str) -> str:
 def render_article_html(article: dict) -> str:
     """Markdown 正文转 HTML，并给 h2/h3 加锚点。"""
     MD.reset()
-    html = MD.convert(article["body_md"])
+    # <!--af--> 是 answer_first.py 的幂等标记，渲染前剔除，避免进 HTML
+    html = MD.convert(article["body_md"].replace("<!--af-->", ""))
     # 给标题加锚点 id（toc 扩展已生成 id，只需包一层）
     for level in (2, 3):
         pattern = re.compile(rf"<h{level}>(.*?)</h{level}>", re.S)
@@ -547,6 +548,12 @@ transition:transform .15s,border-color .15s,color .15s}
 .post-body blockquote{margin:14px 0;padding:10px 16px;border-left:4px solid var(--accent);background:#eff6ff;color:#374151}
 .post-body code{background:#f3f4f6;padding:2px 5px;border-radius:4px;font-size:13px}
 .post-body a{color:var(--accent)}
+.post-body blockquote{margin:0 0 26px;padding:16px 20px;background:#f0f7ff;border-left:4px solid var(--accent);border-radius:0 10px 10px 0;color:var(--ink);font-size:15px}
+.post-body blockquote p{margin:0 0 10px;line-height:1.75}
+.post-body blockquote p:last-child{margin-bottom:0}
+.post-body blockquote ul{margin:6px 0 0;padding-left:20px}
+.post-body blockquote li{margin:4px 0;line-height:1.7}
+.post-body blockquote strong{color:#1d4ed8}
 .related{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 28px;margin-bottom:40px}
 .related h2{font-size:18px;margin:0 0 12px}
 .rel-list{list-style:none;padding:0;margin:0;columns:2;column-gap:28px}
