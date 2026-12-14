@@ -258,6 +258,7 @@ def page_wrap(title: str, content_html: str, site: dict, canonical: str = "", de
     <nav>
       <a href="/" class="{('active' if active == 'home' else '')}">首页</a>
       <a href="/#categories">分类</a>
+      <a href="/about/" class="{('active' if active == 'about' else '')}">关于</a>
     </nav>
   </div>
 </header>
@@ -265,7 +266,7 @@ def page_wrap(title: str, content_html: str, site: dict, canonical: str = "", de
 <footer class="site-footer">
   <div class="container">
     <p>&copy; {datetime.now().year} {escape(site.get('name', '流量谷'))} · 内容均为原创，仅供学习参考</p>
-    <p><a href="/all/">全部内容</a> · <a href="/sitemap.xml">sitemap</a> · <a href="/robots.txt">robots</a> · <a href="/privacy/">隐私政策</a></p>
+    <p><a href="/all/">全部内容</a> · <a href="/about/">关于本站</a> · <a href="/sitemap.xml">sitemap</a> · <a href="/robots.txt">robots</a> · <a href="/privacy/">隐私政策</a></p>
   </div>
 </footer>
 </body>
@@ -447,6 +448,13 @@ def render_article_page(article: dict, site: dict, registry: dict | None = None,
             "datePublished": meta.get("date", ""),
             "author": {"@type": "Organization", "name": site.get("name", "")},
         }
+    # 作者/发布者实体指向关于页：让 Google 能把「谁写的」落到一个可查的页面上（E-E-A-T）
+    about_url = f"{site['url'].rstrip('/')}/about/"
+    for _k in ("author", "publisher"):
+        _node = json_ld.get(_k)
+        if isinstance(_node, dict) and not _node.get("url"):
+            _node["url"] = about_url
+
     # 有工具的页面补充 SoftwareApplication 结构化数据（增强富媒体机会）
     if tool_cfg:
         app_ld = {
@@ -610,6 +618,78 @@ transition:transform .15s,border-color .15s,color .15s}
 }"""
 
 
+def render_about_page(site: dict) -> str:
+    """生成关于页：交代站点定位、内容生产与核查流程、免责与纠错渠道。
+
+    存在的意义是 E-E-A-T：本站大量内容涉及疫苗、产假、退休、加班费等 YMYL
+    主题，Google 对这类站点要求能看清「谁写的、依据什么、错了找谁」。
+    刻意不做资历包装——独立个人站点如实写清楚，比编造专家头衔安全。
+    """
+    name = escape(site.get("name", "流量谷"))
+    site_url = site["url"].rstrip("/")
+    content = f"""
+<article class="post">
+  <header><h1>关于本站</h1></header>
+  <div class="post-body">
+    <p>{name}是一个个人独立运营的中文工具站，只做一件事：把生活里那些「查一次就够了、但每次都得重新查」的数字问题，做成打开就能用的计算工具，配一页讲清楚。</p>
+
+    <h2>为什么会有这个站</h2>
+    <p>办一次产假、算一笔加班费、估一下装修要用多少块砖，这类问题有共同点：答案很确定，但分散在政策文件、教科书和论坛帖子里，翻十页才能拼出一个数。本站的做法是把这些数字整理成一张能直接照着填的表，再给一个能直接出结果的工具，尽量让读者在一屏内拿到答案。</p>
+
+    <h2>谁在做</h2>
+    <p>本站由个人独立开发与维护，<strong>不是机构媒体，作者也不是医生、律师或注册理财规划师</strong>。所以站内涉及健康、法律、政策的内容，只做公开资料的整理与换算，不做专业判断，也不替读者做决定。</p>
+
+    <h2>内容是怎么来的</h2>
+    <p>每篇内容按同一套流程完成：</p>
+    <ul>
+      <li><strong>先定问题</strong>：先确定读者真正要的那个数，再决定写什么，而不是先攒字数。</li>
+      <li><strong>数字对得上</strong>：正文里出现的数字和工具算出来的结果必须一致，同一个量在不同段落的取值不允许互相矛盾。</li>
+      <li><strong>政策类查官方口径</strong>：产假、退休年龄、社保缴费、加班费等，以人力资源社会保障部、国家医保局及各地卫健委、人社局的公开文件为准，并在正文标注适用年份与地区差异。</li>
+      <li><strong>健康类查权威指南</strong>：膳食、体重、营养素摄入等，以《中国居民膳食指南（2022）》《中国居民膳食营养素参考摄入量（2023 版）》等公开指南与国家标准为依据。</li>
+      <li><strong>换算类只写算法</strong>：单位、汇率、时差、屏幕分辨率这类，讲清换算关系与常见坑，不堆无用背景。</li>
+    </ul>
+
+    <h2>没做到的地方</h2>
+    <p>说清楚比说漂亮更有用：</p>
+    <ul>
+      <li>政策会调整，站内标注年份的内容可能滞后于最新文件，办事前请以官方渠道为准。</li>
+      <li>地区差异很大（产假天数、社保基数、公积金比例各地不同），文中给的是常见口径，不覆盖全部城市。</li>
+      <li>工具按公开公式实现，结果用于估算与参考，不作为报销、申报、诊断的依据。</li>
+    </ul>
+
+    <h2>免责声明</h2>
+    <p>本站内容仅供学习与参考，<strong>不构成医疗建议、法律意见或投资建议</strong>。涉及健康问题请咨询执业医师，涉及法律与税务问题请咨询专业人士，涉及政策待遇请以当地主管部门答复为准。因使用本站内容或工具产生的后果，本站不承担责任。</p>
+
+    <h2>发现错误怎么告诉我</h2>
+    <p>站内任何一处数字、口径或算法有误，都欢迎直接指出，这是这个站能持续修正的唯一方式：</p>
+    <ul>
+      <li>在<a href="https://github.com/itoves/liulianggu-site/issues" target="_blank" rel="noopener">GitHub 仓库</a>提交一条 issue，写明页面地址和出错的地方。</li>
+      <li>确认有误的，我会在正文更正并更新页面修改时间；口径发生变化的，会连同工具一起改。</li>
+    </ul>
+    <p>最后更新：{datetime.now().strftime('%Y-%m-%d')}</p>
+  </div>
+</article>"""
+    schema = {
+        "@context": "https://schema.org",
+        "@type": "AboutPage",
+        "name": f"关于{site.get('name', '流量谷')}",
+        "url": f"{site_url}/about/",
+        "inLanguage": "zh-CN",
+        "mainEntity": {
+            "@type": "WebSite",
+            "name": site.get("name", "流量谷"),
+            "url": f"{site_url}/",
+            "description": site.get("tagline", ""),
+        },
+    }
+    extra = ('<script type="application/ld+json">'
+             + json.dumps(schema, ensure_ascii=False) + "</script>")
+    return page_wrap(f"关于本站 · {name}", content, site,
+                     canonical=f"{site_url}/about/",
+                     description=f"{name}是什么、内容依据哪些公开资料、发现错误如何反馈。",
+                     extra_head=extra)
+
+
 def render_privacy_page(site: dict) -> str:
     """生成隐私政策页（AdSense / 百度联盟 审核硬性要求）。"""
     name = escape(site.get("name", "流量谷"))
@@ -717,6 +797,7 @@ def write_sitemap(articles: list[dict], site_url: str) -> None:
     add(f"{site_url.rstrip('/')}/", today, "daily")
     add(f"{site_url.rstrip('/')}/all/", today, "daily")
     add(f"{site_url.rstrip('/')}/privacy/", today, "monthly")
+    add(f"{site_url.rstrip('/')}/about/", today, "monthly")
     for a in articles:
         meta = a["meta"]
         add(f"{site_url.rstrip('/')}/{meta['slug']}/",
@@ -739,7 +820,7 @@ def build(domain: str | None = None) -> Path:
 
     # 清理站点里已不存在的文章目录，避免旧页面残留（单个失败不阻塞构建）
     # 跳过 privacy/assets：二者每次构建都会重新生成，无需先删
-    current_slugs = {a["meta"]["slug"] for a in articles} | {"privacy", "all"}
+    current_slugs = {a["meta"]["slug"] for a in articles} | {"privacy", "all", "about"}
     for child in SITE_DIR.iterdir():
         if (
             child.is_dir()
@@ -778,6 +859,10 @@ def build(domain: str | None = None) -> Path:
     (SITE_DIR / "all" / "index.html").write_text(
         render_all_page(articles, site, registry), encoding="utf-8"
     )
+
+    # 关于页：E-E-A-T 基础（谁在做、依据什么、错了找谁）
+    (SITE_DIR / "about").mkdir(parents=True, exist_ok=True)
+    (SITE_DIR / "about" / "index.html").write_text(render_about_page(site), encoding="utf-8")
     return SITE_DIR
 
 

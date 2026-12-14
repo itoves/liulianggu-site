@@ -36,6 +36,8 @@
 | 2026-10-16 | 首页改版 | 59 篇从一个大网格 → 13 分类分区 + 渐变 hero + 站内搜索 + 每类配色 | 首页从「列表页」变成「门户页」 |
 | 2026-10-19 | 收录排障 | GSC 选错资源类型（网域→只能用 DNS）、sitemap「无法抓取」、新增 `/all/` 兜底索引页 | 收录至今仍未成功，是当前第一阻塞 |
 | 2026-11-03 | 巡检 + 品牌名修复 | 上线 `patrol.py` + 每周自动化；发现并修复全站品牌名回退 bug | 站点侧工作基本收尾，进入「等收录」阶段 |
+| 2026-11-09 | **内链 + 变现位** | 新增同分类「相关阅读」内链（236 条、出链约 965）；`monetization.json` 广告/CPA 位（留空即不渲染）；`answer_first.py` 给 21 篇加「一句话答案」卡 | 变现机制就位但默认关闭；仍零收录 |
+| 2026-12-14 | **补 E-E-A-T** | 新增 `/about/`（作者身份、五步核查流程、政策与健康类依据、局限、免责、GitHub Issues 纠错）；`author`/`publisher` schema 指向关于页 | 63 页；YMYL 类内容缺「谁写的、依据什么」的扣分项已补 |
 
 ---
 
@@ -49,8 +51,8 @@
 | 工具数 | **58** | `tools/registry.json`；calculator 50 + converter 8；24 个带免责声明 |
 | 分类（frontmatter 原始值） | 14 个 | 健康 7、理财 7、装修 6、母婴 5、出行 5、教育 4、政务 4、居家 4、饮食 4、职场 4、数码 4、工具 3、`converter` 1、`guide` 1 |
 | 分类（页面展示） | **13 个** | `CAT_FIX` 在渲染时把 `converter→工具`、`guide→站长`、`faq→工具` 归一化。**frontmatter 未改**，别以为数据一致 |
-| 页面总数 | **62** | 首页 + 59 文章 + `/all/` + `/privacy/` |
-| sitemap 条目 | **62** | 首页(daily) + `/all/`(daily) + `/privacy/`(monthly) + 59 文章 |
+| 页面总数 | **63** | 首页 + 59 文章 + `/all/` + `/about/` + `/privacy/` |
+| sitemap 条目 | **63** | 首页(daily) + `/all/`(daily) + `/about/`(monthly) + `/privacy/`(monthly) + 59 文章 |
 | 工具单测 | **27 个，全绿** | `node --test tools/tests/tools.test.mjs` |
 
 ### 2.2 线上可用性（实测）
@@ -58,8 +60,9 @@
 ```
 https://liulianggu.site/                   200
 https://liulianggu.site/all/               200（58 个 ⚡工具 标记）
+https://liulianggu.site/about/             200（E-E-A-T 基础页）
 https://liulianggu.site/privacy/           200
-https://liulianggu.site/sitemap.xml        200  application/xml  62 条
+https://liulianggu.site/sitemap.xml        200  application/xml  63 条
 https://liulianggu.site/robots.txt         200  Allow: / + Sitemap 声明
 https://liulianggu.site/style.css          200（有 CDN 缓存，改动后用 ?v=xxx 穿透验证）
 ```
@@ -232,10 +235,11 @@ if tool_cfg:
 - JSON-LD：frontmatter 有 `json_ld` 就用它（`Article`），否则按字段兜底生成；**有工具的页面再追加一条 `SoftwareApplication`**（`applicationCategory: UtilityApplication`、免费）。
 - FAQ 的 `FAQPage` schema 来自 frontmatter 的 `json_ld`（部分文章是 list），正文**不再重复写 FAQ 小节**。
 
-### 5.5 两个附属页
+### 5.5 三个附属页
 
 - `render_privacy_page()` → `/privacy/`：AdSense / 百度联盟审核硬性要求。含「不收集个人信息 / 第三方广告与 Cookie / 外链免责 / 未成年人 / 政策变更 / 联系方式」六节。**别删**。
 - `render_all_page()` → `/all/`：按分类列出全部 59 篇链接（带 ⚡工具 标记）。这是 sitemap 抓取失败时的兜底发现路径，**每页页脚都链过来**。别删。
+- `render_about_page()` → `/about/`：**2026-12-14 新增**，E-E-A-T 基础页。交代站点定位、作者身份（如实写明「个人独立运营，非医生/律师/理财师」）、五步内容生产流程、政策与健康类内容的具体依据、已知局限、免责声明、GitHub Issues 纠错入口。**为什么必须存在**：站内疫苗、产假、退休、加班费属 YMYL，Google 要求能看清「谁写的、依据什么、错了找谁」，缺这类页面是收录的隐形扣分项。别删；作者身份不要改成编造的专家头衔。
 
 ### 5.6 静态资源
 
@@ -244,7 +248,7 @@ if tool_cfg:
 | `style.css` | `STYLE_CSS` 常量 | 全站唯一样式表，无构建、无预处理器 |
 | `favicon.svg` | 内联 SVG | 蓝底 + 字母 S（历史遗留，可改成「流」） |
 | `robots.txt` | `write_static_files()` | `User-agent: * / Allow: / / Sitemap: ...` |
-| `sitemap.xml` | `write_sitemap()` | 首页+`/all/`+`/privacy/`+59 篇，共 62 条 |
+| `sitemap.xml` | `write_sitemap()` | 首页+`/all/`+`/about/`+`/privacy/`+59 篇，共 63 条 |
 | `assets/tools.js`、`assets/registry.json` | `copy_tool_assets()` | 从 `tools/` 复制，浏览器从 `/assets/` 加载 |
 
 `STYLE_CSS` 里的主要类：`.hero/.stats/.search/.chips/.chip/.cat-section/.cat-head/.cat-count/.card/.card-top/.badge/.tool-flag/.tool-widget/.tool-form/.field/.tool-btn/.tool-primary/.tool-rows/.tool-table/.tool-disclaimer/.all-list/.all-flag/.post/.related`。移动端在 `@media(max-width:640px)` 里收成单列。
@@ -253,10 +257,10 @@ if tool_cfg:
 
 1. 读配置 → 合并 `--domain`
 2. `load_registry()` + `read_articles()`
-3. **清理**：删掉 `site/` 下已不存在的文章目录（跳过 `privacy`/`all`，`rmtree` 包 `try/except` 防 Windows 卡死）
+3. **清理**：删掉 `site/` 下已不存在的文章目录（跳过 `privacy`/`all`/`about`，`rmtree` 包 `try/except` 防 Windows 卡死）
 4. 首页 → 逐篇文章
 5. `write_static_files()`（css/favicon/robots）→ `write_sitemap()` → `copy_tool_assets()`
-6. `/privacy/` → `/all/`
+6. `/privacy/` → `/all/` → `/about/`
 
 ### 5.8 改样式/模板的正确姿势
 
